@@ -25,9 +25,13 @@ export type UserOptions = {
 		host: string;
 		/**
 		 * rsync target port
-		 * @default 21
+		 * @default 22
 		 */
 		port?: number;
+		/**
+		 * rsync target SSH password; requires sshpass to be installed
+		 */
+		password?: string;
 		/**
 		 * rsync target path
 		 */
@@ -48,6 +52,7 @@ export type ResolvedOptions = {
 		host: string;
 		port: number;
 		path: string;
+		password?: string;
 	};
 	silent: boolean;
 };
@@ -75,8 +80,11 @@ export default function vitePluginRsync(
 		target: {
 			user: pluginOptions.target.user,
 			host: pluginOptions.target.host,
-			port: pluginOptions.target.port ?? 21,
+			port: pluginOptions.target.port ?? 22,
 			path: pluginOptions.target.path,
+			...(pluginOptions.target.password === undefined
+				? {}
+				: { password: pluginOptions.target.password }),
 		},
 		silent: pluginOptions.silent ?? false,
 	};
@@ -136,7 +144,13 @@ async function deployRsync(
 			"compress",
 			"delete", // delete files on remote which do not exist locally
 		],
-		shell: "ssh",
+		shell: `${pluginOptions.target.password === undefined ? "" : "sshpass -e "}ssh -p ${pluginOptions.target.port}`,
+		env: {
+			...process.env,
+			...(pluginOptions.target.password === undefined
+				? {}
+				: { SSHPASS: pluginOptions.target.password }),
+		},
 	});
 	const result = await rsyncCommand.execute(
 		(data) => {
