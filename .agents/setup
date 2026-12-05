@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+node_version=$(node -p 'require("./package.json").volta.node')
+echo "Installing dependencies with Node.js $node_version"
+if [[ $(node --version) == "v$node_version" ]]; then
+  time npm ci
+else
+  time npm exec --yes --package="node@$node_version" -- npm ci
+fi
